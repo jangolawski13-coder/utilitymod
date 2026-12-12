@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.client.util.math.MatrixStack;
@@ -111,37 +112,61 @@ public final class HudRenderer {
         }
     }
 
-    /** HUD z listą włączonych funkcji (pozycja ustawiana w menu). */
+    private static final Locale PL = Locale.forLanguageTag("pl-PL");
+
+    /** HUD: FPS + XYZ (lewy górny róg) i lista włączonych modułów (prawy górny róg). */
     public static void renderInfo(DrawContext ctx, RenderTickCounter tc) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (!Modules.hud || mc.player == null) return;
-        if (mc.currentScreen instanceof ConfigScreen) return; // w menu rysujemy podgląd osobno
+        if (mc.currentScreen instanceof ConfigScreen || mc.currentScreen instanceof ModuleScreen) return;
         drawInfo(ctx, mc);
     }
 
     public static void drawInfo(DrawContext ctx, MinecraftClient mc) {
-        List<String> lines = new ArrayList<>();
-        lines.add("§6Utility Mod");
-        if (Modules.noPush) lines.add("§fNoPush");
-        if (Modules.noPlaceDelay) lines.add("§fNoPlaceDelay");
-        if (Modules.tracers) lines.add("§fTracers");
-        if (Modules.nametags) lines.add("§fNametags");
-        if (Modules.toggleSprint) {
-            lines.add("§fToggleSprint §7[" + (Modules.sprintActive ? "§aON" : "§cOFF") + "§7]");
-        }
+        TextRenderer tr = mc.textRenderer;
+        MatrixStack m = ctx.getMatrices();
+        float s = (float) Modules.hudScale;
+
+        // --- FPS i koordynaty ---
+        List<String> info = new ArrayList<>();
+        if (Modules.hudFps) info.add(mc.getCurrentFps() + " FPS");
         if (Modules.hudCoords && mc.player != null) {
-            lines.add(String.format(Locale.ROOT, "§fXYZ: §e%.1f %.1f %.1f",
+            info.add(String.format(PL, "X: %.2f, Y: %.2f, Z: %.2f",
                     mc.player.getX(), mc.player.getY(), mc.player.getZ()));
         }
-
-        MatrixStack m = ctx.getMatrices();
-        m.push();
-        m.translate((float) Modules.hudX, (float) Modules.hudY, 0);
-        m.scale((float) Modules.hudScale, (float) Modules.hudScale, 1f);
-        for (int i = 0; i < lines.size(); i++) {
-            ctx.drawText(mc.textRenderer, lines.get(i), 0, i * 10, 0xFFFFFFFF, true);
+        if (!info.isEmpty()) {
+            m.push();
+            m.translate((float) Modules.hudX, (float) Modules.hudY, 0);
+            m.scale(s, s, 1f);
+            for (int i = 0; i < info.size(); i++) {
+                ctx.drawText(tr, info.get(i), 0, i * 11, 0xFFFFFFFF, true);
+            }
+            m.pop();
         }
-        m.pop();
+
+        // --- lista modułów (wyrównana do prawej, najdłuższe na górze) ---
+        if (Modules.hudList) {
+            List<String[]> mods = new ArrayList<>();
+            if (Modules.nametags) mods.add(new String[]{"NameTags", "0x55FFFF"});
+            if (Modules.noPush) mods.add(new String[]{"NoPush", "0x55FF55"});
+            if (Modules.noPlaceDelay) mods.add(new String[]{"NoPlaceDelay", "0xFFFF55"});
+            if (Modules.toggleSprint) {
+                mods.add(new String[]{"ToggleSprint" + (Modules.sprintActive ? " §7[§aON§7]" : ""), "0xFFAA55"});
+            }
+            if (Modules.tracers) mods.add(new String[]{"Tracers", "0x55AAFF"});
+            mods.sort((x, y) -> tr.getWidth(y[0]) - tr.getWidth(x[0]));
+
+            int sw = mc.getWindow().getScaledWidth();
+            m.push();
+            m.translate(sw - (float) Modules.listRight, (float) Modules.listY, 0);
+            m.scale(s, s, 1f);
+            for (int i = 0; i < mods.size(); i++) {
+                String name = mods.get(i)[0];
+                int color = 0xFF000000 | Integer.decode(mods.get(i)[1]);
+                ctx.drawText(tr, name, -tr.getWidth(name), i * 11, color, true);
+            }
+            m.pop();
+        }
     }
 
     private static boolean valid(MinecraftClient mc, Entity e) {
@@ -199,13 +224,26 @@ public final class HudRenderer {
         TextRenderer tr = mc.textRenderer;
         float s = (float) Modules.nametagScale;
 
-        String name = p.getName().getString();
+        String name = "§f" + p.getName().getString();
         if (Modules.ntHealth) {
-            name += " §c" + String.format(Locale.ROOT, "%.1f", p.getHealth() + p.getAbsorptionAmount());
+            float hp = p.getHealth() + p.getAbsorptionAmount();
+            String col = hp >= 15 ? "§a" : hp >= 8 ? "§e" : "§c";
+            name += " " + col + (int) Math.ceil(hp);
+        }
+        if (Modules.ntPing && mc.getNetworkHandler() != null) {
+            PlayerListEntry ple = mc.getNetworkHandler().getPlayerListEntry(p.getUuid());
+            if (ple != null) {
+                int ms = ple.getLatency();
+                String col = ms < 80 ? "§a" : ms < 150 ? "§e" : "§c";
+                name += " " + col + ms + "ms";
+            }
+        }
+        if (Modules.ntDistance && mc.player != null) {
+            name += " §7" + String.format(Locale.ROOT, "%.1fm", mc.player.distanceTo(p));
         }
         if (Modules.ntSet) {
             String set = setName(p);
-            if (!set.isEmpty()) name += " §7[" + set + "]";
+            if (!set.isEmpty()) name += " §b[" + set + "]";
         }
 
         List<ItemStack> stacks = new ArrayList<>();

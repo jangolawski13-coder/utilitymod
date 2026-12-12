@@ -17,10 +17,14 @@ public final class Modules {
     public static boolean sprintActive = false; // aktualny stan "sprint wciśnięty na stałe" (nie zapisywany)
 
     // --- HUD ---
-    public static boolean hud = true;
-    public static boolean hudCoords = false;
-    public static double hudX = 4;
+    public static boolean hud = true;       // lista modułów (prawy górny róg)
+    public static boolean hudList = true;
+    public static boolean hudFps = true;    // FPS (lewy górny róg)
+    public static boolean hudCoords = true; // XYZ (lewy górny róg)
+    public static double hudX = 4;          // pozycja bloku FPS/XYZ
     public static double hudY = 4;
+    public static double listRight = 4;     // odległość listy modułów od prawej krawędzi
+    public static double listY = 4;
     public static double hudScale = 1.0;
 
     // --- tracery: 0 = gracze, 1 = moby (wrogie), 2 = inne (zwierzęta itp.) ---
@@ -32,13 +36,15 @@ public final class Modules {
     public static boolean tracerFromBottom = false;
 
     // --- nametagi ---
-    public static double nametagScale = 1.0;
+    public static double nametagScale = 0.8;
     public static double nametagMaxDist = 128;
     public static boolean ntItems = true;
     public static boolean ntEnchants = true;
     public static boolean ntHealth = true;
     public static boolean ntBackground = true;
     public static boolean ntSet = true;
+    public static boolean ntPing = true;
+    public static boolean ntDistance = true;
 
     private Modules() {}
 
@@ -55,6 +61,12 @@ public final class Modules {
         p.setProperty("toggleSprint", String.valueOf(toggleSprint));
         p.setProperty("hud", String.valueOf(hud));
         p.setProperty("hudCoords", String.valueOf(hudCoords));
+        p.setProperty("hudList", String.valueOf(hudList));
+        p.setProperty("hudFps", String.valueOf(hudFps));
+        p.setProperty("listRight", String.valueOf(listRight));
+        p.setProperty("listY", String.valueOf(listY));
+        p.setProperty("ntPing", String.valueOf(ntPing));
+        p.setProperty("ntDistance", String.valueOf(ntDistance));
         p.setProperty("hudX", String.valueOf(hudX));
         p.setProperty("hudY", String.valueOf(hudY));
         p.setProperty("hudScale", String.valueOf(hudScale));
@@ -91,6 +103,12 @@ public final class Modules {
             toggleSprint = b(p, "toggleSprint", toggleSprint);
             hud = b(p, "hud", hud);
             hudCoords = b(p, "hudCoords", hudCoords);
+            hudList = b(p, "hudList", hudList);
+            hudFps = b(p, "hudFps", hudFps);
+            listRight = d(p, "listRight", listRight);
+            listY = d(p, "listY", listY);
+            ntPing = b(p, "ntPing", ntPing);
+            ntDistance = b(p, "ntDistance", ntDistance);
             hudX = d(p, "hudX", hudX);
             hudY = d(p, "hudY", hudY);
             hudScale = d(p, "hudScale", hudScale);

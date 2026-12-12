@@ -2,16 +2,37 @@ package com.example.utility;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
+/** Główne menu: siatka kart modułów. */
 public class ConfigScreen extends Screen {
-    private int tab = 0;
+    record Mod(String name, String category, int catColor, String desc,
+               BooleanSupplier on, Consumer<Boolean> set, boolean settings) {}
+
+    static final Mod[] MODS = {
+            new Mod("NoPush", "Ruch", 0xFF3DDC84, "Nikt cię nie odpycha: gracze, moby, woda.",
+                    () -> Modules.noPush, v -> Modules.noPush = v, false),
+            new Mod("NoPlaceDelay", "Budowanie", 0xFFFFB020, "Stawianie bloków bez opóźnienia.",
+                    () -> Modules.noPlaceDelay, v -> Modules.noPlaceDelay = v, false),
+            new Mod("ToggleSprint", "Ruch", 0xFF3DDC84, "Klawisz sprintu włącza stały sprint.",
+                    () -> Modules.toggleSprint, v -> Modules.toggleSprint = v, false),
+            new Mod("Tracers", "Wizualne", 0xFF4DA3FF, "Linie do celów przez ściany, własne kolory.",
+                    () -> Modules.tracers, v -> Modules.tracers = v, true),
+            new Mod("NameTags", "Wizualne", 0xFF4DA3FF, "Nick, HP, dystans, pancerz i enchanty.",
+                    () -> Modules.nametags, v -> Modules.nametags = v, true),
+            new Mod("HUD", "HUD", 0xFFFF5C9E, "Lista modułów, FPS i XYZ w wybranym miejscu.",
+                    () -> Modules.hud, v -> Modules.hud = v, true),
+    };
+
+    private int cw, left, cardW, cardH, gridTop;
+    private boolean compact;
 
     public ConfigScreen() {
         super(Text.literal("Utility Mod"));
@@ -19,126 +40,83 @@ public class ConfigScreen extends Screen {
 
     @Override
     protected void init() {
-        int cx = width / 2;
-        String[] names = {"Ogólne", "Tracers", "Nametagi", "HUD"};
-        for (int i = 0; i < 4; i++) {
+        cw = Math.min(width - 24, 480);
+        left = (width - cw) / 2;
+        cardW = (cw - 16) / 3;
+        compact = height < 256;
+        cardH = compact ? 72 : 88;
+        gridTop = 58;
+
+        addDrawableChild(new Ui.Button(left + cw - 70, 21, 60, 18, () -> "Zamknij",
+                () -> Ui.LIGHT, Ui.DARK_TEXT, false, this::close));
+
+        for (int i = 0; i < MODS.length; i++) {
             final int idx = i;
-            ButtonWidget b = ButtonWidget.builder(Text.literal(names[i]), btn -> {
-                tab = idx;
-                clearAndInit();
-            }).dimensions(cx - 156 + i * 79, 28, 75, 20).build();
-            b.active = tab != i;
-            addDrawableChild(b);
+            Mod m = MODS[i];
+            int x = left + (i % 3) * (cardW + 8);
+            int y = gridTop + (i / 3) * (cardH + 8);
+
+            if (m.settings()) {
+                addDrawableChild(new Ui.Link(x + 8, y + cardH - 18, "Szczegóły ›",
+                        () -> client.setScreen(new ModuleScreen(idx))));
+            }
+            addDrawableChild(new Ui.Button(x + cardW - 8 - 60, y + cardH - 21, 60, 16,
+                    () -> m.on().getAsBoolean() ? "Włączony" : "Włącz",
+                    () -> m.on().getAsBoolean() ? Ui.GREEN : Ui.LIGHT, Ui.DARK_TEXT, false,
+                    () -> m.set().accept(!m.on().getAsBoolean())));
         }
-
-        int y0 = 62;
-        switch (tab) {
-            case 0 -> initGeneral(cx, y0);
-            case 1 -> initTracers(cx, y0);
-            case 3 -> initHud(cx, y0);
-            default -> initNametags(cx, y0);
-        }
-
-        addDrawableChild(ButtonWidget.builder(Text.literal("Gotowe"), b -> close())
-                .dimensions(cx - 100, height - 30, 200, 20).build());
-    }
-
-    private void initGeneral(int cx, int y0) {
-        int l = cx - 155, r = cx + 5;
-        toggle(l, y0, 150, "NoPush", () -> Modules.noPush, v -> Modules.noPush = v);
-        toggle(r, y0, 150, "NoPlaceDelay", () -> Modules.noPlaceDelay, v -> Modules.noPlaceDelay = v);
-        toggle(l, y0 + 24, 150, "Tracers", () -> Modules.tracers, v -> Modules.tracers = v);
-        toggle(r, y0 + 24, 150, "Nametags", () -> Modules.nametags, v -> Modules.nametags = v);
-        toggle(l, y0 + 48, 150, "ToggleSprint", () -> Modules.toggleSprint, v -> Modules.toggleSprint = v);
-    }
-
-    private void initHud(int cx, int y0) {
-        int l = cx - 155, r = cx + 5;
-        toggle(l, y0, 150, "HUD", () -> Modules.hud, v -> Modules.hud = v);
-        toggle(r, y0, 150, "Pokaż XYZ", () -> Modules.hudCoords, v -> Modules.hudCoords = v);
-        addDrawableChild(new ConfigSlider(l, y0 + 24, 150, 20, "Rozmiar", 0.5, 3,
-                Modules.hudScale, false, v -> Modules.hudScale = v));
-        addDrawableChild(new ConfigSlider(l, y0 + 48, 150, 20, "Pozycja X", 0, width,
-                Modules.hudX, true, v -> Modules.hudX = v));
-        addDrawableChild(new ConfigSlider(r, y0 + 48, 150, 20, "Pozycja Y", 0, height,
-                Modules.hudY, true, v -> Modules.hudY = v));
-    }
-
-    private void initTracers(int cx, int y0) {
-        String[] cat = {"Gracze", "Moby", "Inne"};
-        for (int i = 0; i < 3; i++) {
-            final int idx = i;
-            int y = y0 + i * 24;
-            toggle(cx - 155, y, 96, cat[i], () -> Modules.tracerTargets[idx], v -> Modules.tracerTargets[idx] = v);
-            colorSlider(cx - 57, y, 54, "R", 16, idx);
-            colorSlider(cx - 1, y, 54, "G", 8, idx);
-            colorSlider(cx + 55, y, 54, "B", 0, idx);
-        }
-        int y = y0 + 86;
-        addDrawableChild(new ConfigSlider(cx - 155, y, 150, 20, "Zasięg", 5, 512,
-                Modules.tracerMaxDist, true, v -> Modules.tracerMaxDist = v));
-        addDrawableChild(new ConfigSlider(cx + 5, y, 150, 20, "Grubość", 0.5, 6,
-                Modules.tracerWidth, false, v -> Modules.tracerWidth = v));
-        y += 24;
-        addDrawableChild(new ConfigSlider(cx - 155, y, 150, 20, "Krycie %", 10, 100,
-                Modules.tracerOpacity, true, v -> Modules.tracerOpacity = v));
-        addDrawableChild(ButtonWidget.builder(originText(), btn -> {
-            Modules.tracerFromBottom = !Modules.tracerFromBottom;
-            btn.setMessage(originText());
-        }).dimensions(cx + 5, y, 150, 20).build());
-    }
-
-    private void initNametags(int cx, int y0) {
-        int l = cx - 155, r = cx + 5;
-        addDrawableChild(new ConfigSlider(l, y0, 150, 20, "Rozmiar", 0.5, 3,
-                Modules.nametagScale, false, v -> Modules.nametagScale = v));
-        addDrawableChild(new ConfigSlider(r, y0, 150, 20, "Zasięg", 5, 512,
-                Modules.nametagMaxDist, true, v -> Modules.nametagMaxDist = v));
-        toggle(l, y0 + 24, 150, "Pancerz i itemy", () -> Modules.ntItems, v -> Modules.ntItems = v);
-        toggle(r, y0 + 24, 150, "Enchanty", () -> Modules.ntEnchants, v -> Modules.ntEnchants = v);
-        toggle(l, y0 + 48, 150, "Zdrowie", () -> Modules.ntHealth, v -> Modules.ntHealth = v);
-        toggle(r, y0 + 48, 150, "Tło", () -> Modules.ntBackground, v -> Modules.ntBackground = v);
-        toggle(l, y0 + 72, 150, "Nazwa setu", () -> Modules.ntSet, v -> Modules.ntSet = v);
-    }
-
-    private static Text originText() {
-        return Text.literal("Start linii: " + (Modules.tracerFromBottom ? "dół ekranu" : "celownik"));
-    }
-
-    private static Text label(String name, boolean on) {
-        return Text.literal(name + ": ")
-                .append(Text.literal(on ? "ON" : "OFF").formatted(on ? Formatting.GREEN : Formatting.RED));
-    }
-
-    private void toggle(int x, int y, int w, String name, BooleanSupplier get, Consumer<Boolean> set) {
-        addDrawableChild(ButtonWidget.builder(label(name, get.getAsBoolean()), btn -> {
-            set.accept(!get.getAsBoolean());
-            btn.setMessage(label(name, get.getAsBoolean()));
-        }).dimensions(x, y, w, 20).build());
-    }
-
-    private void colorSlider(int x, int y, int w, String ch, int shift, int idx) {
-        double cur = (Modules.tracerColors[idx] >> shift) & 0xFF;
-        addDrawableChild(new ConfigSlider(x, y, w, 20, ch, 0, 255, cur, true, v ->
-                Modules.tracerColors[idx] =
-                        (Modules.tracerColors[idx] & ~(0xFF << shift)) | (((int) v & 0xFF) << shift)));
     }
 
     @Override
-    public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        super.render(ctx, mouseX, mouseY, delta);
-        int cx = width / 2;
-        ctx.drawCenteredTextWithShadow(textRenderer, "Utility Mod", cx, 12, 0xFFFFFFFF);
-        if (tab == 0) {
-            ctx.drawCenteredTextWithShadow(textRenderer,
-                    "Numpad 1-5 przełącza funkcje, Prawy Shift otwiera/zamyka menu", cx, 62 + 84, 0xFFAAAAAA);
-        } else if (tab == 3) {
-            if (Modules.hud && client != null) HudRenderer.drawInfo(ctx, client);
-        } else if (tab == 1) {
-            for (int i = 0; i < 3; i++) {
-                int y = 62 + i * 24;
-                ctx.fill(cx + 113, y, cx + 133, y + 20, 0xFF000000 | Modules.tracerColors[i]);
+    public void renderBackground(DrawContext c, int mouseX, int mouseY, float delta) {
+        c.fillGradient(0, 0, width, height, Ui.BG_TOP, Ui.BG_BOT);
+
+        // nagłówek
+        Ui.card(c, left, 10, cw, 40, 8, Ui.HEADER, Ui.BORDER);
+        Ui.rect(c, left + 10, 18, 24, 24, 6, 0xFF3B5BDB);
+        Ui.textCentered(c, "U", left + 22, 26, Ui.TEXT);
+        Text title = Text.literal("Utility Mod").formatted(Formatting.BOLD);
+        c.drawText(textRenderer, title, left + 42, 17, Ui.TEXT, false);
+        Ui.text(c, "v1.1.0", left + 42 + textRenderer.getWidth(title) + 6, 17, Ui.MUTED);
+        Ui.text(c, "Wszystko w jednym: ruch, wizualne i HUD", left + 42, 30, Ui.MUTED);
+
+        // karty modułów
+        for (int i = 0; i < MODS.length; i++) {
+            Mod m = MODS[i];
+            int x = left + (i % 3) * (cardW + 8);
+            int y = gridTop + (i / 3) * (cardH + 8);
+            Ui.card(c, x, y, cardW, cardH, 6, Ui.CARD, Ui.BORDER);
+
+            Ui.rect(c, x + 8, y + 8, 20, 20, 5, m.catColor() & 0x00FFFFFF | 0xFF000000);
+            Ui.textCentered(c, m.name().substring(0, 1), x + 18, y + 14, 0xFF0B1020);
+
+            c.drawText(textRenderer, Text.literal(m.name()).formatted(Formatting.BOLD),
+                    x + 34, y + 9, Ui.TEXT, false);
+            Ui.rect(c, x + 34, y + 21, 5, 5, 2, m.catColor());
+            Ui.text(c, m.category() + " · v1.1", x + 43, y + 19, Ui.MUTED);
+
+            List<OrderedText> lines = textRenderer.wrapLines(Text.literal(m.desc()), cardW - 16);
+            for (int l = 0; l < Math.min(2, lines.size()); l++) {
+                c.drawText(textRenderer, lines.get(l), x + 8, y + 33 + l * 9, Ui.MUTED, false);
             }
+
+            if (!compact) {
+                String tag = "w Utility: " + m.name();
+                int tw = textRenderer.getWidth(tag) + 8;
+                Ui.card(c, x + 8, y + 53, tw, 11, 3, Ui.PILL, Ui.PILL_BORDER);
+                Ui.text(c, tag, x + 12, y + 55, Ui.PILL_TEXT);
+            }
+            c.fill(x + 8, y + cardH - 24, x + cardW - 8, y + cardH - 23, Ui.BORDER);
+        }
+    }
+
+    @Override
+    public void render(DrawContext c, int mouseX, int mouseY, float delta) {
+        super.render(c, mouseX, mouseY, delta);
+        int footerY = gridTop + 2 * (cardH + 8) + 2;
+        if (footerY < height - 10) {
+            Ui.textCentered(c, "Numpad 1-5: szybkie przełączanie · Prawy Shift: otwórz/zamknij menu",
+                    width / 2, footerY, 0xFF5C6B8C);
         }
     }
 
