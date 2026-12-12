@@ -20,13 +20,13 @@ public class ConfigScreen extends Screen {
     @Override
     protected void init() {
         int cx = width / 2;
-        String[] names = {"Ogólne", "Tracers", "Nametagi"};
-        for (int i = 0; i < 3; i++) {
+        String[] names = {"Ogólne", "Tracers", "Nametagi", "HUD"};
+        for (int i = 0; i < 4; i++) {
             final int idx = i;
             ButtonWidget b = ButtonWidget.builder(Text.literal(names[i]), btn -> {
                 tab = idx;
                 clearAndInit();
-            }).dimensions(cx - 157 + i * 105, 28, 100, 20).build();
+            }).dimensions(cx - 156 + i * 79, 28, 75, 20).build();
             b.active = tab != i;
             addDrawableChild(b);
         }
@@ -35,6 +35,7 @@ public class ConfigScreen extends Screen {
         switch (tab) {
             case 0 -> initGeneral(cx, y0);
             case 1 -> initTracers(cx, y0);
+            case 3 -> initHud(cx, y0);
             default -> initNametags(cx, y0);
         }
 
@@ -48,6 +49,19 @@ public class ConfigScreen extends Screen {
         toggle(r, y0, 150, "NoPlaceDelay", () -> Modules.noPlaceDelay, v -> Modules.noPlaceDelay = v);
         toggle(l, y0 + 24, 150, "Tracers", () -> Modules.tracers, v -> Modules.tracers = v);
         toggle(r, y0 + 24, 150, "Nametags", () -> Modules.nametags, v -> Modules.nametags = v);
+        toggle(l, y0 + 48, 150, "ToggleSprint", () -> Modules.toggleSprint, v -> Modules.toggleSprint = v);
+    }
+
+    private void initHud(int cx, int y0) {
+        int l = cx - 155, r = cx + 5;
+        toggle(l, y0, 150, "HUD", () -> Modules.hud, v -> Modules.hud = v);
+        toggle(r, y0, 150, "Pokaż XYZ", () -> Modules.hudCoords, v -> Modules.hudCoords = v);
+        addDrawableChild(new ConfigSlider(l, y0 + 24, 150, 20, "Rozmiar", 0.5, 3,
+                Modules.hudScale, false, v -> Modules.hudScale = v));
+        addDrawableChild(new ConfigSlider(l, y0 + 48, 150, 20, "Pozycja X", 0, width,
+                Modules.hudX, true, v -> Modules.hudX = v));
+        addDrawableChild(new ConfigSlider(r, y0 + 48, 150, 20, "Pozycja Y", 0, height,
+                Modules.hudY, true, v -> Modules.hudY = v));
     }
 
     private void initTracers(int cx, int y0) {
@@ -117,7 +131,9 @@ public class ConfigScreen extends Screen {
         ctx.drawCenteredTextWithShadow(textRenderer, "Utility Mod", cx, 12, 0xFFFFFFFF);
         if (tab == 0) {
             ctx.drawCenteredTextWithShadow(textRenderer,
-                    "Numpad 1-4 przełącza funkcje, Prawy Shift otwiera/zamyka menu", cx, 62 + 60, 0xFFAAAAAA);
+                    "Numpad 1-5 przełącza funkcje, Prawy Shift otwiera/zamyka menu", cx, 62 + 84, 0xFFAAAAAA);
+        } else if (tab == 3) {
+            if (Modules.hud && client != null) HudRenderer.drawInfo(ctx, client);
         } else if (tab == 1) {
             for (int i = 0; i < 3; i++) {
                 int y = 62 + i * 24;

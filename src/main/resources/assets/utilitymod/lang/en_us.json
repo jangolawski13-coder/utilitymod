@@ -3,5 +3,6 @@
   "key.utilitymod.noplacedelay": "Toggle NoPlaceDelay",
   "key.utilitymod.tracers": "Toggle Tracers",
   "key.utilitymod.nametags": "Toggle Nametags",
+  "key.utilitymod.togglesprint": "Toggle ToggleSprint module",
   "key.utilitymod.gui": "Open menu"
 }

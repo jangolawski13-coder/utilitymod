@@ -13,6 +13,15 @@ public final class Modules {
     public static boolean noPlaceDelay = false;
     public static boolean tracers = false;
     public static boolean nametags = false;
+    public static boolean toggleSprint = false;
+    public static boolean sprintActive = false; // aktualny stan "sprint wciśnięty na stałe" (nie zapisywany)
+
+    // --- HUD ---
+    public static boolean hud = true;
+    public static boolean hudCoords = false;
+    public static double hudX = 4;
+    public static double hudY = 4;
+    public static double hudScale = 1.0;
 
     // --- tracery: 0 = gracze, 1 = moby (wrogie), 2 = inne (zwierzęta itp.) ---
     public static final boolean[] tracerTargets = {true, false, false};
@@ -43,6 +52,12 @@ public final class Modules {
         p.setProperty("noPlaceDelay", String.valueOf(noPlaceDelay));
         p.setProperty("tracers", String.valueOf(tracers));
         p.setProperty("nametags", String.valueOf(nametags));
+        p.setProperty("toggleSprint", String.valueOf(toggleSprint));
+        p.setProperty("hud", String.valueOf(hud));
+        p.setProperty("hudCoords", String.valueOf(hudCoords));
+        p.setProperty("hudX", String.valueOf(hudX));
+        p.setProperty("hudY", String.valueOf(hudY));
+        p.setProperty("hudScale", String.valueOf(hudScale));
         for (int i = 0; i < 3; i++) {
             p.setProperty("tracerTarget" + i, String.valueOf(tracerTargets[i]));
             p.setProperty("tracerColor" + i, String.valueOf(tracerColors[i]));
@@ -73,6 +88,12 @@ public final class Modules {
             noPlaceDelay = b(p, "noPlaceDelay", noPlaceDelay);
             tracers = b(p, "tracers", tracers);
             nametags = b(p, "nametags", nametags);
+            toggleSprint = b(p, "toggleSprint", toggleSprint);
+            hud = b(p, "hud", hud);
+            hudCoords = b(p, "hudCoords", hudCoords);
+            hudX = d(p, "hudX", hudX);
+            hudY = d(p, "hudY", hudY);
+            hudScale = d(p, "hudScale", hudScale);
             for (int i = 0; i < 3; i++) {
                 tracerTargets[i] = b(p, "tracerTarget" + i, tracerTargets[i]);
                 tracerColors[i] = (int) d(p, "tracerColor" + i, tracerColors[i]) & 0xFFFFFF;

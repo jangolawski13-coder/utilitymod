@@ -111,6 +111,39 @@ public final class HudRenderer {
         }
     }
 
+    /** HUD z listą włączonych funkcji (pozycja ustawiana w menu). */
+    public static void renderInfo(DrawContext ctx, RenderTickCounter tc) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (!Modules.hud || mc.player == null) return;
+        if (mc.currentScreen instanceof ConfigScreen) return; // w menu rysujemy podgląd osobno
+        drawInfo(ctx, mc);
+    }
+
+    public static void drawInfo(DrawContext ctx, MinecraftClient mc) {
+        List<String> lines = new ArrayList<>();
+        lines.add("§6Utility Mod");
+        if (Modules.noPush) lines.add("§fNoPush");
+        if (Modules.noPlaceDelay) lines.add("§fNoPlaceDelay");
+        if (Modules.tracers) lines.add("§fTracers");
+        if (Modules.nametags) lines.add("§fNametags");
+        if (Modules.toggleSprint) {
+            lines.add("§fToggleSprint §7[" + (Modules.sprintActive ? "§aON" : "§cOFF") + "§7]");
+        }
+        if (Modules.hudCoords && mc.player != null) {
+            lines.add(String.format(Locale.ROOT, "§fXYZ: §e%.1f %.1f %.1f",
+                    mc.player.getX(), mc.player.getY(), mc.player.getZ()));
+        }
+
+        MatrixStack m = ctx.getMatrices();
+        m.push();
+        m.translate((float) Modules.hudX, (float) Modules.hudY, 0);
+        m.scale((float) Modules.hudScale, (float) Modules.hudScale, 1f);
+        for (int i = 0; i < lines.size(); i++) {
+            ctx.drawText(mc.textRenderer, lines.get(i), 0, i * 10, 0xFFFFFFFF, true);
+        }
+        m.pop();
+    }
+
     private static boolean valid(MinecraftClient mc, Entity e) {
         if (e == mc.player) return false;
         if (!(e instanceof LivingEntity le) || !le.isAlive()) return false;
