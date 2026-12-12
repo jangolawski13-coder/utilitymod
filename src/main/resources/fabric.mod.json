@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "utilitymod",
+  "version": "${version}",
+  "name": "Utility Mod",
+  "description": "NoPush, NoPlaceDelay, Tracers, Nametags",
+  "environment": "client",
+  "entrypoints": { "client": ["com.example.utility.UtilityMod"] },
+  "mixins": ["utilitymod.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
