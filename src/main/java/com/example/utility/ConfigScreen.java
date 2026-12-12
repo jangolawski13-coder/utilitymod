@@ -75,7 +75,7 @@ public class ConfigScreen extends Screen {
         Ui.card(c, left, 10, cw, 40, 8, Ui.HEADER, Ui.BORDER);
         Ui.rect(c, left + 10, 18, 24, 24, 6, 0xFF3B5BDB);
         Ui.textCentered(c, "U", left + 22, 26, Ui.TEXT);
-        Text title = Text.literal("Utility Mod").formatted(Formatting.BOLD);
+        Text title = Ui.bold("Utility Mod");
         c.drawText(textRenderer, title, left + 42, 17, Ui.TEXT, false);
         Ui.text(c, "v1.1.0", left + 42 + textRenderer.getWidth(title) + 6, 17, Ui.MUTED);
         Ui.text(c, "Wszystko w jednym: ruch, wizualne i HUD", left + 42, 30, Ui.MUTED);
@@ -90,19 +90,18 @@ public class ConfigScreen extends Screen {
             Ui.rect(c, x + 8, y + 8, 20, 20, 5, m.catColor() & 0x00FFFFFF | 0xFF000000);
             Ui.textCentered(c, m.name().substring(0, 1), x + 18, y + 14, 0xFF0B1020);
 
-            c.drawText(textRenderer, Text.literal(m.name()).formatted(Formatting.BOLD),
-                    x + 34, y + 9, Ui.TEXT, false);
+            c.drawText(textRenderer, Ui.bold(m.name()), x + 34, y + 9, Ui.TEXT, false);
             Ui.rect(c, x + 34, y + 21, 5, 5, 2, m.catColor());
             Ui.text(c, m.category() + " · v1.1", x + 43, y + 19, Ui.MUTED);
 
-            List<OrderedText> lines = textRenderer.wrapLines(Text.literal(m.desc()), cardW - 16);
+            List<OrderedText> lines = textRenderer.wrapLines(Ui.t(m.desc()), cardW - 16);
             for (int l = 0; l < Math.min(2, lines.size()); l++) {
                 c.drawText(textRenderer, lines.get(l), x + 8, y + 33 + l * 9, Ui.MUTED, false);
             }
 
             if (!compact) {
                 String tag = "w Utility: " + m.name();
-                int tw = textRenderer.getWidth(tag) + 8;
+                int tw = Ui.w(tag) + 8;
                 Ui.card(c, x + 8, y + 53, tw, 11, 3, Ui.PILL, Ui.PILL_BORDER);
                 Ui.text(c, tag, x + 12, y + 55, Ui.PILL_TEXT);
             }

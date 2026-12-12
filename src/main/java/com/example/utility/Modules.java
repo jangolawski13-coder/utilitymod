@@ -36,13 +36,14 @@ public final class Modules {
     public static boolean tracerFromBottom = false;
 
     // --- nametagi ---
-    public static double nametagScale = 0.8;
+    public static double nametagScale = 1.0;
     public static double nametagMaxDist = 128;
     public static boolean ntItems = true;
     public static boolean ntEnchants = true;
     public static boolean ntHealth = true;
     public static boolean ntBackground = true;
     public static boolean ntSet = true;
+    public static boolean ntScaleDist = true;
     public static boolean ntPing = true;
     public static boolean ntDistance = true;
 
@@ -66,6 +67,7 @@ public final class Modules {
         p.setProperty("listRight", String.valueOf(listRight));
         p.setProperty("listY", String.valueOf(listY));
         p.setProperty("ntPing", String.valueOf(ntPing));
+        p.setProperty("ntScaleDist", String.valueOf(ntScaleDist));
         p.setProperty("ntDistance", String.valueOf(ntDistance));
         p.setProperty("hudX", String.valueOf(hudX));
         p.setProperty("hudY", String.valueOf(hudY));
@@ -108,6 +110,7 @@ public final class Modules {
             listRight = d(p, "listRight", listRight);
             listY = d(p, "listY", listY);
             ntPing = b(p, "ntPing", ntPing);
+            ntScaleDist = b(p, "ntScaleDist", ntScaleDist);
             ntDistance = b(p, "ntDistance", ntDistance);
             hudX = d(p, "hudX", hudX);
             hudY = d(p, "hudY", hudY);

@@ -1,0 +1,2 @@
+Liberation Sans (ui.ttf, ui_bold.ttf) - Copyright (c) Red Hat, Inc. / Google, licensed under the SIL Open Font License 1.1
+https://github.com/liberationfonts/liberation-fonts

@@ -85,6 +85,7 @@ public class ModuleScreen extends Screen {
                 addDrawableChild(new Ui.Toggle(xR, y, colW, 20, "Tło", () -> Modules.ntBackground, v -> Modules.ntBackground = v));
                 y += 26;
                 addDrawableChild(new Ui.Toggle(xL, y, colW, 20, "Nazwa setu", () -> Modules.ntSet, v -> Modules.ntSet = v));
+                addDrawableChild(new Ui.Toggle(xR, y, colW, 20, "Skaluj z dystansem", () -> Modules.ntScaleDist, v -> Modules.ntScaleDist = v));
             }
             default -> { // HUD
                 bodyH = 4 * 26 + 8;
@@ -117,8 +118,7 @@ public class ModuleScreen extends Screen {
         Ui.card(c, left, 10, cw, 40, 8, Ui.HEADER, Ui.BORDER);
         Ui.rect(c, left + 76, 18, 24, 24, 6, m.catColor());
         Ui.textCentered(c, m.name().substring(0, 1), left + 88, 26, 0xFF0B1020);
-        c.drawText(textRenderer, Text.literal(m.name()).formatted(Formatting.BOLD),
-                left + 108, 17, Ui.TEXT, false);
+        c.drawText(textRenderer, Ui.bold(m.name()), left + 108, 17, Ui.TEXT, false);
         Ui.text(c, m.category() + " · ustawienia", left + 108, 30, Ui.MUTED);
 
         Ui.card(c, left, 58, cw, bodyTop - 58 + bodyH + 4, 8, Ui.CARD, Ui.BORDER);

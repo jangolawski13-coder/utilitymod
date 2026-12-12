@@ -16,6 +16,8 @@ import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.mob.Monster;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.Text;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
@@ -107,7 +109,7 @@ public final class HudRenderer {
                 float[] p = project(head, camPos, inv, sw, sh);
                 if (p[2] != 0) continue; // za plecami
                 if (p[0] < -300 || p[0] > sw + 300 || p[1] < -300 || p[1] > sh + 300) continue;
-                drawNametag(ctx, mc, pl, p[0], p[1]);
+                drawNametag(ctx, mc, pl, p[0], p[1], mc.player.distanceTo(e), sh);
             }
         }
     }
@@ -146,24 +148,25 @@ public final class HudRenderer {
 
         // --- lista modułów (wyrównana do prawej, najdłuższe na górze) ---
         if (Modules.hudList) {
-            List<String[]> mods = new ArrayList<>();
-            if (Modules.nametags) mods.add(new String[]{"NameTags", "0x55FFFF"});
-            if (Modules.noPush) mods.add(new String[]{"NoPush", "0x55FF55"});
-            if (Modules.noPlaceDelay) mods.add(new String[]{"NoPlaceDelay", "0xFFFF55"});
+            List<Text> mods = new ArrayList<>();
+            if (Modules.nametags) mods.add(Ui.tc("NameTags", 0x55FFFF));
+            if (Modules.noPush) mods.add(Ui.tc("NoPush", 0x55FF55));
+            if (Modules.noPlaceDelay) mods.add(Ui.tc("NoPlaceDelay", 0xFFFF55));
             if (Modules.toggleSprint) {
-                mods.add(new String[]{"ToggleSprint" + (Modules.sprintActive ? " §7[§aON§7]" : ""), "0xFFAA55"});
+                MutableText t = Ui.tc("ToggleSprint", 0xFFAA55);
+                if (Modules.sprintActive) t.append(Ui.tc(" [ON]", 0x55FF55));
+                mods.add(t);
             }
-            if (Modules.tracers) mods.add(new String[]{"Tracers", "0x55AAFF"});
-            mods.sort((x, y) -> tr.getWidth(y[0]) - tr.getWidth(x[0]));
+            if (Modules.tracers) mods.add(Ui.tc("Tracers", 0x55AAFF));
+            mods.sort((x, y) -> tr.getWidth(y) - tr.getWidth(x));
 
             int sw = mc.getWindow().getScaledWidth();
             m.push();
             m.translate(sw - (float) Modules.listRight, (float) Modules.listY, 0);
             m.scale(s, s, 1f);
             for (int i = 0; i < mods.size(); i++) {
-                String name = mods.get(i)[0];
-                int color = 0xFF000000 | Integer.decode(mods.get(i)[1]);
-                ctx.drawText(tr, name, -tr.getWidth(name), i * 11, color, true);
+                Text t = mods.get(i);
+                ctx.drawText(tr, t, -tr.getWidth(t), i * 11, 0xFFFFFFFF, true);
             }
             m.pop();
         }
@@ -220,30 +223,35 @@ public final class HudRenderer {
         m.pop();
     }
 
-    private static void drawNametag(DrawContext ctx, MinecraftClient mc, PlayerEntity p, float x, float y) {
-        TextRenderer tr = mc.textRenderer;
-        float s = (float) Modules.nametagScale;
+    private static final int NT_FILL = 0x99000000;
+    private static final int NT_BORDER = 0xB4D2D2D2;
 
-        String name = "§f" + p.getName().getString();
+    private static void drawNametag(DrawContext ctx, MinecraftClient mc, PlayerEntity p,
+                                    float x, float y, float dist, int sh) {
+        TextRenderer tr = mc.textRenderer;
+        float base = Modules.ntScaleDist
+                ? Math.max(0.3f, Math.min(1.5f, 0.0036f * sh / Math.max(dist, 0.5f)))
+                : 0.6f;
+        float s = (float) Modules.nametagScale * base;
+
+        // "Nick 20 68ms 2.7m"
+        MutableText nameT = Text.empty();
+        nameT.append(Ui.tc(p.getName().getString(), 0xFFFFFF));
         if (Modules.ntHealth) {
             float hp = p.getHealth() + p.getAbsorptionAmount();
-            String col = hp >= 15 ? "§a" : hp >= 8 ? "§e" : "§c";
-            name += " " + col + (int) Math.ceil(hp);
+            int col = hp >= 12 ? 0xFFD83D : hp >= 6 ? 0xFF9A3C : 0xFF5555;
+            nameT.append(Ui.tc(" " + (int) Math.ceil(hp), col));
         }
         if (Modules.ntPing && mc.getNetworkHandler() != null) {
             PlayerListEntry ple = mc.getNetworkHandler().getPlayerListEntry(p.getUuid());
-            if (ple != null) {
-                int ms = ple.getLatency();
-                String col = ms < 80 ? "§a" : ms < 150 ? "§e" : "§c";
-                name += " " + col + ms + "ms";
-            }
+            if (ple != null) nameT.append(Ui.tc(" " + ple.getLatency() + "ms", 0xE6E6E6));
         }
-        if (Modules.ntDistance && mc.player != null) {
-            name += " §7" + String.format(Locale.ROOT, "%.1fm", mc.player.distanceTo(p));
+        if (Modules.ntDistance) {
+            nameT.append(Ui.tc(" " + String.format(Locale.ROOT, "%.1fm", dist), 0xE6E6E6));
         }
         if (Modules.ntSet) {
             String set = setName(p);
-            if (!set.isEmpty()) name += " §b[" + set + "]";
+            if (!set.isEmpty()) nameT.append(Ui.tc(" [" + set + "]", 0x55FFFF));
         }
 
         List<ItemStack> stacks = new ArrayList<>();
@@ -257,33 +265,47 @@ public final class HudRenderer {
             }
         }
 
-        int nameW = tr.getWidth(name);
-        int maxW = nameW;
-        for (int i = 0; i < stacks.size(); i++) {
-            int w = 18 + (ench.get(i).isEmpty() ? 0 : tr.getWidth(ench.get(i)) + 2);
-            maxW = Math.max(maxW, w);
+        int nameW = tr.getWidth(nameT);
+        float nbw = nameW + 10, nbh = 13;
+        int rows = stacks.size();
+        float boxW = 0, boxH = 0;
+        if (rows > 0) {
+            int mw = 0;
+            for (int i = 0; i < rows; i++) {
+                mw = Math.max(mw, 18 + (ench.get(i).isEmpty() ? 0 : Ui.w(ench.get(i)) + 2));
+            }
+            boxW = mw + 10;
+            boxH = rows * 18 + 4;
         }
-        int totalH = stacks.size() * 18 + 10;
 
         MatrixStack m = ctx.getMatrices();
         m.push();
         m.translate(x, y, 0);
-        m.scale(s, s, 1f);
-
+        float r = 4f * s;
         if (Modules.ntBackground) {
-            ctx.fill(-maxW / 2 - 2, -totalH - 2, maxW / 2 + 2, 1, 0x80000000);
-        }
-        int left = -maxW / 2;
-        for (int i = 0; i < stacks.size(); i++) {
-            int ry = -totalH + i * 18;
-            ItemStack st = stacks.get(i);
-            ctx.drawItem(st, left, ry);
-            ctx.drawStackOverlay(tr, st, left, ry);
-            if (!ench.get(i).isEmpty()) {
-                ctx.drawText(tr, ench.get(i), left + 20, ry + 4, 0xFF55FFFF, true);
+            Ui.card(ctx, -nbw * s / 2f, -nbh * s, nbw * s, nbh * s, r, NT_FILL, NT_BORDER);
+            if (rows > 0) {
+                Ui.card(ctx, -boxW * s / 2f, -(nbh + 2 + boxH) * s, boxW * s, boxH * s, r, NT_FILL, NT_BORDER);
             }
         }
-        ctx.drawText(tr, name, -nameW / 2, -10, 0xFFFFFFFF, true);
+
+        m.push();
+        m.scale(s, s, 1f);
+        ctx.drawText(tr, nameT, -nameW / 2, -(int) nbh + 2, 0xFFFFFFFF, !Modules.ntBackground);
+        if (rows > 0) {
+            float top = -(nbh + 2 + boxH);
+            int ix = (int) (-boxW / 2 + 5);
+            for (int i = 0; i < rows; i++) {
+                int ry = (int) (top + 2 + i * 18);
+                ItemStack st = stacks.get(i);
+                ctx.drawItem(st, ix, ry);
+                ctx.drawStackOverlay(tr, st, ix, ry);
+                if (!ench.get(i).isEmpty()) {
+                    ctx.drawText(tr, Ui.tc(ench.get(i), 0x55FFFF), ix + 20, ry + 4, 0xFFFFFFFF, false);
+                }
+            }
+        }
+        m.pop();
         m.pop();
     }
 
