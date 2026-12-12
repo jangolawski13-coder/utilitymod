@@ -4,8 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "EntityMixin",
-    "MinecraftClientAccessor",
-    "LivingEntityRendererMixin"
+    "MinecraftClientAccessor"
   ],
   "injectors": { "defaultRequire": 1 }
 }
